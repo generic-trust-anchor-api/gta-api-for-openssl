@@ -15,7 +15,7 @@ handshake.
 Current limitations in OpenSSL provider:
 * No proper error handling.
 * Probably some memory leaks.
-* Currently supports ECC (tested with NIST P-256), RSA (tested with RSA 2048) and ML-DSA-65.
+* Currently supports ECC (tested with NIST P-256), RSA (tested with RSA 2048) and ML-DSA-65 (pure mode).
 * CA certificate protection:
   * Currently not supported in TLS example, because `s_client` does not use the provider to load the certificate.
   * Supported in CMP example.
