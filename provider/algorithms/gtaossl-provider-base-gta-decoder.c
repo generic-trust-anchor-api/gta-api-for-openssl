@@ -20,24 +20,22 @@
 
 extern int gtaossl_provider_base_keymgmt_export(void * keydata, int selection, OSSL_CALLBACK * param_cb, void * cbarg);
 
+/**
+ * Heuristic to distinguish a textual GTA reference ("personality,profile")
+ * from binary data such as DER. Bytes >= 0x80 are accepted to allow UTF-8
+ * names; the actual name validation is done by gta_context_open().
+ */
 static int looks_like_gta_reference(const char * buf, size_t len)
 {
-    if ((NULL == buf) || (0 == len)) {
+    if ((NULL == buf) || (0 == len) || (NULL == memchr(buf, ',', len))) {
         return NOK;
     }
 
-    if (NULL == memchr(buf, ',', len)) {
-        return NOK;
-    }
-
-    for (size_t i = 0; i < len; ++i) {
+    for (size_t i = 0; (i < len) && ('\0' != buf[i]); ++i) {
         unsigned char ch = (unsigned char)buf[i];
 
-        if ('\0' == ch) {
-            return OK;
-        }
-
-        if (!isprint(ch) && !isspace(ch)) {
+        /* Binary data contains control characters */
+        if (((ch < 0x20) && !isspace(ch)) || (0x7F == ch)) {
             return NOK;
         }
     }
