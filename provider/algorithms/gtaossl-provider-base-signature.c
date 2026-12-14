@@ -33,13 +33,27 @@ void * gtaossl_provider_base_signature_newctx(void * provctx, const char * propq
     GTA_PROVIDER_CTX * cprov = provctx;
     GTA_SIGNATURE_CTX * sctx = OPENSSL_zalloc(sizeof(GTA_SIGNATURE_CTX));
 
-    sctx->provider_ctx = cprov;
     if (sctx == NULL) {
         LOG_WARN("sctx null");
         return NULL;
     }
+    sctx->provider_ctx = cprov;
 
     return sctx;
+}
+
+/**
+ * Closes the GTA context held by the signature context, if any.
+ */
+static void base_signature_close_gta_ctx(GTA_SIGNATURE_CTX * sctx)
+{
+    if (NULL != sctx->h_ctx) {
+        gta_errinfo_t errinfo = 0;
+        if (!gta_context_close(sctx->h_ctx, &errinfo)) {
+            LOG_ERROR_ARG("gta_context_close failed: %lu", errinfo);
+        }
+        sctx->h_ctx = NULL;
+    }
 }
 
 /**
@@ -55,6 +69,7 @@ void gtaossl_provider_base_signature_freectx(void * ctx)
         return;
     }
 
+    base_signature_close_gta_ctx(sctx);
     OPENSSL_clear_free(sctx, sizeof(GTA_SIGNATURE_CTX));
 }
 
@@ -161,6 +176,9 @@ static int base_signature_init_impl(void * ctx, const char * mdname, void * prov
     sctx->max_sig_size = EVP_PKEY_get_size(key);
     EVP_PKEY_free(key);
 
+    /* Re-initialization: release a context opened by a previous init */
+    base_signature_close_gta_ctx(sctx);
+
     /* Open a GTA API context with the given personality name and profile name */
     if ((NULL != pkey->profile_name) && (NULL != pkey->personality_name)) {
         gta_errinfo_t errinfo = 0;
@@ -209,6 +227,11 @@ static int base_signature_sign_impl(
         return *siglen > 0;
     }
 
+    if (NULL == sctx->h_ctx) {
+        LOG_ERROR("No GTA context, signature context not initialized");
+        return NOK;
+    }
+
     /* GTA API */
     gta_errinfo_t errinfo = 0;
 
@@ -227,10 +250,6 @@ static int base_signature_sign_impl(
     LOG_TRACE_ARG("Sigsize: %zu", ostream_seal.buf_pos);
     *siglen = ostream_seal.buf_pos;
 
-    if (OK != gta_context_close(sctx->h_ctx, &errinfo)) {
-        LOG_ERROR("gta_context_close failed");
-        return NOK;
-    }
 #ifdef LOG_B64_ON
     char * signBase64;
     base_64_encode(sig, *siglen, &signBase64);
