@@ -441,6 +441,17 @@ int gtaossl_provider_base_keymgmt_get_params(void * keydata, const char * mandat
         }
     }
 
+    p = OSSL_PARAM_locate(params, OSSL_PKEY_PARAM_PUB_KEY);
+    if (p != NULL) {
+        /* Forward the request to the EVP_PKEY, this also handles size queries (data == NULL) */
+        OSSL_PARAM tmp[2] = {*p, OSSL_PARAM_END};
+        if (!EVP_PKEY_get_params(key, tmp)) {
+            LOG_ERROR_ARG("%s -> error get public key", __func__);
+            goto error;
+        }
+        p->return_size = tmp[0].return_size;
+    }
+
     OPENSSL_free(group_name);
     EVP_PKEY_free(key);
     return OK;
