@@ -177,7 +177,8 @@ int gtaossl_provider_base_gta_decoder_decode(
     char buf[GTA_READ_BUFFER] = {0};
     size_t read = 0;
 
-    BIO_read_ex(bin, buf, sizeof(buf), &read);
+    /* Leave room for the terminating NUL */
+    BIO_read_ex(bin, buf, sizeof(buf) - 1, &read);
     LOG_TRACE_ARG("Read (bytes): %zu", read);
     LOG_TRACE_ARG("Buffer: %s", buf);
 
