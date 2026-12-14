@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: Copyright 2025 Siemens
+ * SPDX-FileCopyrightText: Copyright 2025-2026 Siemens
  *
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -19,6 +19,29 @@
 #include <string.h>
 
 extern int gtaossl_provider_base_keymgmt_export(void * keydata, int selection, OSSL_CALLBACK * param_cb, void * cbarg);
+
+/**
+ * Heuristic to distinguish a textual GTA reference ("personality,profile")
+ * from binary data such as DER. Bytes >= 0x80 are accepted to allow UTF-8
+ * names; the actual name validation is done by gta_context_open().
+ */
+static int looks_like_gta_reference(const char * buf, size_t len)
+{
+    if ((NULL == buf) || (0 == len) || (NULL == memchr(buf, ',', len))) {
+        return NOK;
+    }
+
+    for (size_t i = 0; (i < len) && ('\0' != buf[i]); ++i) {
+        unsigned char ch = (unsigned char)buf[i];
+
+        /* Binary data contains control characters */
+        if (((ch < 0x20) && !isspace(ch)) || (0x7F == ch)) {
+            return NOK;
+        }
+    }
+
+    return OK;
+}
 
 /**
  * The GTA decoder new context function should create and return a pointer
@@ -152,9 +175,16 @@ int gtaossl_provider_base_gta_decoder_decode(
     char buf[GTA_READ_BUFFER] = {0};
     size_t read = 0;
 
-    BIO_read_ex(bin, buf, sizeof(buf), &read);
+    /* Leave room for the terminating NUL */
+    BIO_read_ex(bin, buf, sizeof(buf) - 1, &read);
     LOG_TRACE_ARG("Read (bytes): %zu", read);
     LOG_TRACE_ARG("Buffer: %s", buf);
+
+    if (OK != looks_like_gta_reference(buf, read)) {
+        LOG_TRACE("Input is not a GTA reference, skip decoder");
+        res = OK;
+        goto error2;
+    }
 
     read += 1;
 
