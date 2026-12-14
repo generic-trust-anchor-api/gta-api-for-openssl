@@ -133,8 +133,8 @@ static int gtaossl_provider_ecdsa_keymgmt_import(void * keydata, int selection, 
 
 /**
  * This function configures the types of import and export.
- * (OSSL_PKEY_PARAM_EC_PUB_X and OSSL_PKEY_PARAM_EC_PUB_Y =
- * coordinates of the circle)
+ * (OSSL_PKEY_PARAM_GROUP_NAME and OSSL_PKEY_PARAM_PUB_KEY =
+ * encoded public point)
  *
  * More details can be found at the following URL:
  * - https://docs.openssl.org/master/man7/provider-keymgmt/#key-object-information-functions
@@ -145,14 +145,14 @@ static int gtaossl_provider_ecdsa_keymgmt_import(void * keydata, int selection, 
 static const OSSL_PARAM * gtaossl_provider_ecdsa_keymgmt_eximport_types(int selection)
 {
     LOG_DEBUG_ARG("CALL_FUNC(%s)", __func__);
-    static const OSSL_PARAM ecc_public_key_types[] = {
-        OSSL_PARAM_BN(OSSL_PKEY_PARAM_EC_PUB_X, NULL, 0),
-        OSSL_PARAM_BN(OSSL_PKEY_PARAM_EC_PUB_Y, NULL, 0),
+    static const OSSL_PARAM ecc_key_types[] = {
+        OSSL_PARAM_utf8_string(OSSL_PKEY_PARAM_GROUP_NAME, NULL, 0),
+        OSSL_PARAM_octet_string(OSSL_PKEY_PARAM_PUB_KEY, NULL, 0),
         OSSL_PARAM_END};
 
-    if ((selection & OSSL_KEYMGMT_SELECT_PUBLIC_KEY) != 0) {
-        LOG_TRACE("return ecc_public_key_types");
-        return ecc_public_key_types;
+    if ((selection & (OSSL_KEYMGMT_SELECT_PUBLIC_KEY | OSSL_KEYMGMT_SELECT_DOMAIN_PARAMETERS)) != 0) {
+        LOG_TRACE("return ecc_key_types");
+        return ecc_key_types;
     } else {
         LOG_TRACE_ARG("%s return null", __func__);
         return NULL;
