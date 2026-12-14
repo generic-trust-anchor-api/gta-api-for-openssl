@@ -379,19 +379,19 @@ int gtaossl_provider_base_keymgmt_get_params(void * keydata, const char * mandat
         /* Get group name */
         if (!EVP_PKEY_get_group_name(key, NULL, 0, &group_name_len)) {
             LOG_ERROR("EVP_PKEY_get_group_name failed");
-            return NOK;
+            goto error;
         }
         LOG_TRACE_ARG("group_name_len: %zu", group_name_len);
 
         group_name = OPENSSL_zalloc(group_name_len + 1);
         if (NULL == group_name) {
             LOG_ERROR("mamory allocation failed");
-            return NOK;
+            goto error;
         }
 
         if (!EVP_PKEY_get_group_name(key, group_name, group_name_len + 1, NULL)) {
             LOG_ERROR("EVP_PKEY_get_group_name failed");
-            return NOK;
+            goto error;
         }
         LOG_TRACE_ARG("group_name: %s", group_name);
 
@@ -442,9 +442,11 @@ int gtaossl_provider_base_keymgmt_get_params(void * keydata, const char * mandat
     }
 
     OPENSSL_free(group_name);
+    EVP_PKEY_free(key);
     return OK;
 error:
     OPENSSL_free(group_name);
+    EVP_PKEY_free(key);
     return NOK;
 }
 
