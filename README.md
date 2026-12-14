@@ -112,7 +112,7 @@ The following tools and libraries need to be installed for build and run the dem
 | openssl_modules_dir | string | empty (auto-detected) | OpenSSL provider directory override |
 | gta_state_directory | string | . | Directory to store the state of the GTA API SW provider in case the environment variable `GTA_STATE_DIRECTORY` is not present |
 | enable-post-quantum-crypto | boolean | false | Enable PQC |
-| log_level | integer | 0 | Log level (TRACE 0, DEBUG 1, INFO 2, WARN 3, ERROR 4) |
+| log_level | integer | 4 | Log level (TRACE 0, DEBUG 1, INFO 2, WARN 3, ERROR 4) |
 | log_b64_on | boolean | true | Enable showing base64 decoded data in the log |
 | log_byte_array_on | boolean | false | Enable showing byte array data in the log |
 | log_for_cycle_on | boolean | false | Enable showing state of the for cycle in the log |
@@ -139,20 +139,44 @@ The following tools and libraries need to be installed for build and run the dem
 
 ## Run CMP demo
 
-* Change to the `demo` directory and create the necessary keys and certificates:
-    * __CMP__ key materials and certificates: 
-        ```
-            cd demo/cmp
-            ./prepare_cmp_demo.sh
-        ```
+The CMP demo is split into numbered stages under `demo/cmp`. Each stage reuses the state created by the previous one.
 
-* Run the cmp client to request a certificate:
+* Prepare the CMP workspace and start EJBCA if needed:
   ```
-  ./send_cr_cmp_message.sh
+  cd demo/cmp
+  ./0_prepare_cmp_demo.sh
   ```
-* Run the cmp client to send a key update request:
+  This script checks the local GTA provider setup and required tooling, verifies Docker and Docker Compose, and starts the EJBCA demo stack automatically if it is not already running.
+
+* Imprint an IDevID:
   ```
-  ./send_kur_cmp_message.sh
+  ./1_imprint_idevid.sh [ec|rsa|mldsa]
+  ```
+  Use `ec` for the EC variant, `rsa` for the RSA variant, or `mldsa` for the ML-DSA variant.
+  Note: The RSA CMP flow requires OpenSSL 3.2.0 or later. OpenSSL 3.0 and 3.1 label CMP message protection as PKCS#1 v1.5 even when the provider signs with RSA-PSS, causing signature verification to fail. Proof-of-possession is unaffected.
+
+
+* Bootstrap the LDevID-Generic from the IDevID:
+  ```
+  ./2_bootstrap_ldevid-generic.sh [ec|rsa|mldsa]
+  ```
+  This stage fetches the trust anchor from EJBCA and requests the LDevID-Generic certificate using the IDevID created in the previous step.
+
+* Enroll the application LDevID (LDevID-App):
+  ```
+  ./3_enroll_ldevid-app.sh [ec|rsa|mldsa]
+  ```
+  This stage requests the application certificate using the LDevID-Generic from the previous step.
+
+* Update the application LDevID certificate:
+  ```
+  ./4_update_ldevid-app.sh
+  ```
+  This stage sends a CMP key update request (KUR) and replaces the stored application certificate in the corresponding GTA API personality.
+
+* To stop the EJBCA demo stack run:
+  ```
+  docker compose -f ejbca/docker-compose.yml down
   ```
 
 ## Run integration tests
