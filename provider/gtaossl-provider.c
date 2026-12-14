@@ -275,18 +275,12 @@ static const OSSL_ALGORITHM gtaossl_provider_decoders[] = {
      "provider=gta,input=der,structure=GTA",
      gta_to_ecdsa_decoder_functions,
      NULL},
-    {"EC", "provider=gta,input=der,structure=PrivateKeyInfo", gta_to_ecdsa_decoder_functions, NULL},
     {"RSA:rsaEncryption:1.2.840.113549.1.1.1",
      "provider=gta,input=der,structure=GTA",
      gta_to_rsa_decoder_functions,
      NULL},
-    {"RSA:rsaEncryption:1.2.840.113549.1.1.1",
-     "provider=gta,input=der,structure=PrivateKeyInfo",
-     gta_to_rsa_decoder_functions,
-     NULL},
 #ifdef ENABLE_PQC
     {PREQS_MLDSA, "provider=gta,input=der,structure=GTA", gta_to_mldsa_decoder_functions, NULL},
-    {PREQS_MLDSA, "provider=gta,input=der,structure=PrivateKeyInfo", gta_to_mldsa_decoder_functions, NULL},
 #endif
     {NULL, NULL, NULL, NULL}};
 
